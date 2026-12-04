@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>LinkDock · 连接工作台</title>
+  <link rel="stylesheet" href="/vendor/xterm.css">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="connectionSidebar">
+      <div class="brand-row">
+        <div class="brand-mark"><span>✦</span></div>
+        <div>
+          <strong>LinkDock</strong>
+          <small>连接工作台</small>
+        </div>
+        <button class="icon-button collapse-sidebar-button" id="hideSidebarButton" title="收起连接侧栏" aria-label="收起连接侧栏">‹</button>
+      </div>
+      <button class="primary-button add-button" id="newProfileButton"><span>＋</span> 新建连接</button>
+      <label class="search-box">
+        <span>⌕</span>
+        <input id="profileSearch" type="search" placeholder="搜索连接、主机或分组">
+        <kbd>⌘ P</kbd>
+      </label>
+      <div class="section-label row-between connection-label">
+        <span>我的连接</span>
+        <span class="connection-summary"><span class="count-pill" id="profileCount">0</span><button class="icon-button small" id="clearGroupButton" title="展开全部分组">⌄</button></span>
+      </div>
+      <div class="group-list" id="groupList" aria-label="连接分组"></div>
+      <div class="profile-list" id="profileList"></div>
+      <div class="sidebar-footer">
+        <div class="security-badge"><span>◈</span><div><strong>本地加密</strong><small>秘密只留在本机</small></div></div>
+        <button class="ghost-button" id="openSettingsButton">⚙ 设置</button>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <div class="terminal-grid">
+        <section class="terminal-card panel-card">
+          <header class="workspace-header session-toolbar">
+            <button class="icon-button" id="toggleSidebarButton" title="收起连接侧栏 · ⌘B" aria-label="收起连接侧栏" aria-expanded="true" aria-controls="connectionSidebar">☰</button>
+            <div class="session-tabs-row hidden" id="sessionTabsRow"><div id="sessionTabList" role="tablist" aria-label="已打开的终端"></div></div>
+            <span class="session-empty-label" id="sessionEmptyLabel">选择连接以打开终端</span>
+            <button type="button" class="icon-button new-terminal-button" id="connectButton" title="新开所选连接的终端" aria-label="新开所选连接的终端">＋</button>
+            <div class="session-toolbar-actions">
+              <button class="ghost-button files-toolbar-button" id="openFilesButton" type="button" aria-expanded="false" aria-controls="remoteFilesPanel" title="当前连接的文件" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5h6l2 3h10v14H3Z M3 9h18"/></svg><span>文件</span></button>
+              <button class="icon-button" id="workspaceMenuButton" type="button" title="更多终端操作" aria-label="更多终端操作" aria-haspopup="menu" aria-expanded="false" aria-controls="workspaceMenu">⋯</button>
+            </div>
+          </header>
+          <div class="session-notice hidden" id="sessionNotice" role="status" aria-live="polite">
+            <span class="session-notice-icon" aria-hidden="true">!</span><span id="sessionNoticeText"></span>
+            <button type="button" class="ghost-button" id="sessionAttentionButton">查看</button>
+            <button type="button" class="ghost-button" id="reconnectSessionButton" disabled>↻ 重新连接</button>
+          </div>
+          <section id="groupOverview" class="group-overview hidden" aria-label="分组连接列表">
+            <div class="group-overview-heading"><div><h2 id="groupOverviewTitle">全部连接</h2><p id="groupOverviewCount"></p></div><div><button class="ghost-button" id="groupBackTerminal">返回终端</button><button class="secondary-button" id="groupAddProfile">＋ 新建连接</button></div></div>
+            <div class="group-table-scroll"><table class="group-connections-table"><thead><tr><th>连接名称</th><th>主机</th><th>登录用户</th><th>类型</th><th>状态</th><th>操作</th></tr></thead><tbody id="groupOverviewRows"></tbody></table><p id="groupOverviewEmpty" class="empty-state hidden">这个分组没有匹配的连接</p></div>
+          </section>
+          <div class="terminal-output-wrap" id="terminalOutputWrap">
+            <div id="terminalOutput" aria-label="交互式终端"></div>
+          </div>
+          <div class="terminal-footer"><button id="metricsSummary" class="metrics-summary" title="展开机器状态">连接后显示机器状态</button><div class="terminal-hint"><span>⌘ F5</span> 搜索 <span>Tab</span> Shell 补全</div></div>
+        </section>
+        <aside class="context-card panel-card" id="connectionInspector">
+          <div class="context-heading"><h3>机器状态</h3><div><button class="icon-button" id="copyConnectionButton" title="复制连接信息">⧉</button><button class="icon-button" id="closeInspectorButton" title="收起机器状态">×</button></div></div>
+          <div class="context-identity"><div class="profile-icon large" id="contextIcon">⌂</div><div><strong id="contextName">本机 Shell</strong><small id="contextHost">localhost</small></div></div>
+          <p id="metricsStatus" class="metrics-status" role="status">连接后自动采样，每 5 秒更新</p>
+          <div id="machineMetrics" class="machine-metrics"></div>
+          <div class="detail-list" id="connectionDetails"></div>
+          <div class="connection-actions"><button class="ghost-button" id="editProfileButton">✎ 编辑</button><button class="ghost-button danger-text" id="deleteProfileButton">删除</button></div>
+          <div class="upload-mini-card" id="uploadMiniCard"><div class="upload-spark">✦</div><div><strong>拖拽文件到这里</strong><small>复用当前连接上传，不再重复配置</small></div><button class="icon-button" id="miniUploadButton">＋</button></div>
+        </aside>
+        <aside class="remote-files-panel panel-card hidden" id="remoteFilesPanel" aria-label="远程文件">
+          <div class="files-heading"><h3>远程文件</h3><button class="icon-button" id="closeFilesButton" title="收起文件面板" aria-label="收起文件面板">×</button></div>
+          <p id="filesTarget" class="files-target"></p>
+          <form id="filesPathForm" class="files-path-form"><button type="button" class="icon-button" id="filesUpButton" title="上一级" aria-label="上一级">↑</button><input id="filesPath" aria-label="远程目录路径" placeholder="输入路径并回车" spellcheck="false"><button type="submit" class="icon-button" title="打开目录" aria-label="打开目录">↵</button></form>
+          <div class="files-actions"><button class="secondary-button" id="filesUploadButton">↑ 上传到此目录</button><button class="ghost-button" id="filesRefreshButton">↻ 刷新</button></div>
+          <p class="files-status" id="filesStatus" role="status">连接 SSH 后浏览文件</p>
+          <div class="files-list" id="filesList" role="list" aria-label="远程目录内容"></div>
+          <button class="ghost-button hidden" id="filesMoreButton">显示更多</button>
+          <button class="files-transfer hidden" id="filesTransferStatus" title="查看上传进度"></button>
+          <p class="files-help">双击打开目录 · 右键上传 · 可拖入文件</p>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <button class="ai-orb minimized hidden" id="aiOrb" title="打开 AI 助手 · 可拖动"><span>✦</span><b>AI</b></button>
+  <aside class="ai-dock hidden" id="aiDock">
+    <div class="ai-dock-header"><div class="ai-title"><div class="ai-avatar">✦</div><div><strong>小鹿 AI</strong><small id="aiProviderLabel">DeepSeek · 快速排障</small></div></div><div class="ai-head-actions"><button class="icon-button" id="aiSettingsButton" title="AI 设置">⚙</button><button class="icon-button" id="minimizeAiButton" title="最小化">⌁</button></div></div>
+    <div class="ai-profile-switcher"><label for="activeAiProfile">当前配置</label><select id="activeAiProfile" aria-label="切换 AI 配置" disabled><option>正在读取配置…</option></select></div>
+    <div class="ai-context-strip"><span class="context-pulse"></span><span>附带最近输出 · 选区单独发送</span><button id="clearAiContextButton">清除</button></div>
+    <div class="ai-messages" id="aiMessages"><div class="ai-message assistant"><div class="message-avatar">✦</div><div><p>嗨，我是小鹿。遇到部署、日志或命令问题，把现象发给我，我会先解释，再给出可以复制的排查步骤。</p><div class="message-meta">刚刚 · 只提供建议，不自动执行</div></div></div></div>
+    <div class="quick-prompts"><button data-prompt="帮我判断当前终端最近一条错误的原因，并给出排查顺序。">解释这条错误</button><button data-prompt="根据当前上下文给我一条最稳妥的修复命令，并说明风险。">给修复命令</button><button data-prompt="帮我检查这个服务是否可能是资源不足导致的。">看资源问题</button></div>
+    <div class="ai-input-row"><textarea id="aiInput" rows="1" placeholder="描述问题，或粘贴一段日志…"></textarea><button id="sendAiButton" class="send-ai-button">↑</button></div>
+    <div class="ai-footer"><span>Enter 发送 · Shift + Enter 换行</span><span id="aiUsageHint" role="status">本地配置</span></div>
+  </aside>
+
+  <div class="modal-backdrop hidden" id="agentModalBackdrop">
+    <section class="modal-card agent-modal" role="dialog" aria-modal="true" aria-labelledby="agentModalTitle">
+      <div class="modal-header"><div><span class="eyebrow">LOCAL MCP</span><h2 id="agentModalTitle">Agent 接入</h2></div><button class="icon-button" data-close-modal="agentModalBackdrop" aria-label="关闭 Agent 接入">×</button></div>
+      <p id="agentShareTarget" class="agent-target"></p>
+      <p class="settings-description">让本机 Agent 使用这个已登录的终端。屏幕和操作记录可读；命令、中断及重连在这里逐次确认。</p>
+      <div class="form-grid two-columns"><label>权限<select id="agentPermission"><option value="confirm">允许读取 · 写入逐次确认</option><option value="read">只读</option></select></label><label>有效期<select id="agentTtl"><option value="15">15 分钟</option><option value="60" selected>1 小时</option><option value="240">4 小时</option><option value="1440">24 小时</option></select></label></div>
+      <div class="agent-share-actions"><button class="primary-button" id="createAgentAccessButton">生成接入信息</button><button class="ghost-button danger-text" id="revokeAgentAccessButton" disabled>撤销此终端授权</button></div>
+      <p id="agentGrantStatus" class="settings-description" role="status"></p>
+      <div id="agentCopySection" class="hidden" data-ai-sensitive>
+        <label for="agentConfigText">本机 MCP 配置<textarea id="agentConfigText" readonly spellcheck="false" rows="7"></textarea></label>
+        <div class="agent-share-actions"><button class="secondary-button" id="copyAgentConfigButton">复制 MCP 配置</button><button class="secondary-button" id="copyAgentInfoButton">复制给 Agent（含说明）</button></div>
+        <p class="settings-description">包含临时访问凭证。将配置加入本机支持 stdio MCP 的 Agent 后启用；普通网页聊天无法直接访问本机。关闭标签、退出应用或到期即失效；重新生成会撤销旧配置。</p>
+      </div>
+      <div class="agent-section-heading"><h3>待确认操作</h3><button class="ghost-button" id="refreshAgentRequestsButton">刷新</button></div>
+      <div id="agentPendingList" class="agent-pending-list" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop hidden agent-review-backdrop" id="agentReviewBackdrop">
+    <section class="modal-card agent-modal" role="dialog" aria-modal="true" aria-labelledby="agentReviewTitle">
+      <div class="modal-header"><div><span class="eyebrow">AGENT REQUEST</span><h2 id="agentReviewTitle">确认终端操作</h2></div><button class="icon-button" data-close-modal="agentReviewBackdrop" aria-label="稍后处理 Agent 请求">×</button></div>
+      <p id="agentReviewTarget" class="agent-target"></p><p id="agentReviewReason" class="settings-description"></p>
+      <pre id="agentReviewCommand" class="agent-command" data-ai-sensitive></pre>
+      <div class="agent-section-heading"><h3>当前终端预览</h3><button class="ghost-button" id="refreshAgentPreviewButton">刷新预览</button></div>
+      <pre id="agentReviewScreen" class="agent-screen" data-ai-sensitive></pre>
+      <label class="agent-ready-label" id="agentPromptReadyLabel"><input type="checkbox" id="agentPromptReady">我已确认终端处于空命令提示符，没有正在运行的程序或密码输入</label>
+      <p id="agentReviewStatus" class="settings-description" role="status"></p>
+      <div class="modal-actions"><button class="ghost-button" data-close-modal="agentReviewBackdrop">稍后处理</button><span class="modal-actions-spacer"></span><button class="secondary-button" id="denyAgentRequestButton">拒绝</button><button class="primary-button" id="approveAgentRequestButton" disabled>允许本次操作</button></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop hidden audit-backdrop" id="auditBackdrop">
+    <section class="audit-panel" role="dialog" aria-modal="true" aria-labelledby="auditTitle">
+      <div class="modal-header"><div><h2 id="auditTitle">操作记录</h2><p class="audit-description">保存在本机 · 最近 30 天 / 最多 10,000 条 · 命令提交不代表执行成功</p></div><button class="icon-button" data-close-modal="auditBackdrop" aria-label="关闭操作记录">×</button></div>
+      <div class="audit-filters"><label>连接<select id="auditProfile"><option value="">全部连接</option></select></label><label>操作<select id="auditType"><option value="">全部操作</option><option value="connection">连接</option><option value="command">命令提交</option><option value="control">终端控制</option><option value="upload">文件上传</option><option value="test">连接测试</option></select></label><label>时间<select id="auditPeriod"><option value="">全部保留记录</option><option value="1">最近 24 小时</option><option value="7">最近 7 天</option></select></label><label class="audit-search">搜索<input type="search" id="auditSearch" placeholder="命令、文件名、机器或会话 ID"></label></div>
+      <div class="audit-toolbar"><span id="auditCount" role="status"></span><button class="ghost-button" id="refreshAuditButton">刷新</button><button class="ghost-button" id="exportAuditButton">导出筛选结果</button><button class="ghost-button danger-text" id="clearAuditButton">清空记录</button></div>
+      <div class="audit-list" id="auditList"></div>
+      <button class="secondary-button hidden" id="loadMoreAuditButton">加载更早记录</button>
+      <p class="audit-description">记录本软件发起的操作；不保存文件内容和终端原始输出。识别到的密码及令牌会隐藏；自定义命令中的其它敏感内容仍需自行留意。</p>
+    </section>
+  </div>
+
+  <div class="modal-backdrop hidden auth-backdrop" id="authModalBackdrop">
+    <section class="modal-card auth-modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+      <div class="modal-header"><div><span class="eyebrow">SSH AUTHENTICATION</span><h2 id="authModalTitle">需要继续认证</h2></div><button class="icon-button" id="cancelAuthButton" aria-label="中止连接">×</button></div>
+      <p id="authModalMessage" class="auth-message">服务器要求输入额外的认证信息。</p>
+      <pre id="authPromptText" class="auth-prompt" aria-live="polite"></pre>
+      <form id="authForm">
+        <label id="authInputLabel">认证信息<input id="authInput" data-ai-sensitive type="text" autocomplete="one-time-code" spellcheck="false" required></label>
+        <p id="authModalStatus" class="auth-status" role="status"></p>
+        <div class="modal-actions"><button type="button" class="ghost-button" id="cancelAuthActionButton">中止连接</button><span class="modal-actions-spacer"></span><button type="submit" class="primary-button" id="submitAuthButton">提交并继续</button></div>
+      </form>
+    </section>
+  </div>
+
+  <div class="profile-context-menu hidden" id="profileContextMenu" role="menu" aria-label="连接操作">
+    <button type="button" data-context-action="connect" role="menuitem">↗ 连接</button>
+    <button type="button" data-context-action="edit" role="menuitem">✎ 编辑连接</button>
+    <button type="button" data-context-action="duplicate" role="menuitem">⧉ 复制为新连接</button>
+    <button type="button" data-context-action="rename" role="menuitem">⌘ 重命名</button>
+    <button type="button" data-context-action="copy" role="menuitem">⧉ 复制连接信息</button>
+    <button type="button" data-context-action="favorite" role="menuitem">☆ 收藏到顶部</button>
+    <div class="profile-context-separator"></div>
+    <button type="button" class="danger-text" data-context-action="delete" role="menuitem">⌫ 删除连接</button>
+  </div>
+
+  <div class="workspace-menu hidden" id="workspaceMenu" role="menu" aria-label="终端操作">
+    <div class="workspace-menu-target" id="workspaceMenuTarget"></div>
+    <button type="button" id="terminalSearchButton" role="menuitem">⌕ 搜索终端<kbd>⌘ F5 / ⌘ F</kbd></button>
+    <button type="button" id="recentCommandsButton" role="menuitem">↶ 最近命令<kbd>⌘ ⇧ Space</kbd></button>
+    <div class="profile-context-separator" role="separator"></div>
+    <button type="button" id="openAuditButton" role="menuitem">◷ 操作记录</button>
+    <button type="button" id="toggleWorkspaceButton" role="menuitem" aria-expanded="false" aria-controls="connectionInspector"><span class="focus-toggle-icon">▥</span><span id="toggleWorkspaceLabel">机器状态</span></button>
+    <button type="button" id="transferQueueButton" role="menuitem">⇅ 传输</button>
+    <button type="button" id="uploadButton" role="menuitem">↑ 上传文件</button>
+    <button type="button" id="agentAccessButton" role="menuitem">◇ Agent 接入</button>
+    <div class="profile-context-separator" role="separator"></div>
+    <button type="button" id="menuReconnectButton" role="menuitem" disabled>↻ 重新连接</button>
+    <button type="button" id="clearTerminalButton" role="menuitem">⌫ 清空终端显示</button>
+    <button type="button" id="stopSessionButton" role="menuitem" class="danger-text" disabled>■ 断开当前连接</button>
+    <div class="profile-context-separator" role="separator"></div>
+    <button type="button" id="menuSettingsButton" role="menuitem">⚙ 设置</button>
+  </div>
+
+  <div class="terminal-selection-toolbar hidden" id="terminalContextMenu" role="toolbar" aria-label="选区操作" data-ai-selection-ignore>
+    <button type="button" data-terminal-action="ai">✦ 发给 AI 排查</button>
+    <span aria-hidden="true"></span>
+    <button type="button" data-terminal-action="copy">⧉ 复制</button>
+  </div>
+
+  <div class="profile-context-menu files-menu hidden" id="filesContextMenu" role="menu" aria-label="文件操作">
+    <button type="button" id="fileMenuOpen" role="menuitem">打开文件夹</button>
+    <button type="button" data-file-action="refresh" role="menuitem">↻ 刷新</button>
+    <button type="button" data-file-action="touch" role="menuitem">＋ 新建文件</button>
+    <button type="button" data-file-action="mkdir" role="menuitem">▱ 新建文件夹</button>
+    <button type="button" data-file-action="rename" data-needs-entry role="menuitem">✎ 重命名</button>
+    <button type="button" data-file-action="download" data-needs-entry role="menuitem">↓ 下载</button>
+    <button type="button" data-file-action="chmod" data-needs-entry role="menuitem">♧ 修改权限</button>
+    <button type="button" data-file-submenu="fileTerminalMenu" aria-haspopup="menu" aria-expanded="false" role="menuitem">›_ 终端 <span>›</span></button>
+    <div class="profile-context-separator"></div>
+    <button type="button" data-file-action="copyName" data-needs-entry role="menuitem">⧉ 复制文件名</button>
+    <button type="button" id="fileMenuCopy" role="menuitem">⧉ 复制绝对路径</button>
+    <button type="button" data-file-action="delete" data-needs-entry class="danger-text" role="menuitem">⌫ 删除</button>
+    <div class="profile-context-separator"></div>
+    <button type="button" data-file-submenu="fileUploadMenu" aria-haspopup="menu" aria-expanded="false" role="menuitem">↑ 上传 <span>›</span></button>
+  </div>
+  <div class="profile-context-menu files-menu hidden" id="fileTerminalMenu" role="menu" aria-label="目录终端操作"><button type="button" data-file-action="cd" role="menuitem">执行 CD 命令到终端</button><button type="button" data-file-action="newTerminal" role="menuitem">新建终端到当前目录</button></div>
+  <div class="profile-context-menu files-menu hidden" id="fileUploadMenu" role="menu" aria-label="上传选项"><button type="button" id="fileMenuUpload" role="menuitem">上传文件</button><button type="button" data-file-action="uploadDirectory" role="menuitem">上传文件夹</button></div>
+  <div class="modal-backdrop hidden" id="fileActionBackdrop"><section class="modal-card file-action-modal" role="dialog" aria-modal="true" aria-labelledby="fileActionTitle"><form id="fileActionForm"><div class="modal-header"><h2 id="fileActionTitle"></h2><button type="button" class="icon-button" data-close-modal="fileActionBackdrop" aria-label="关闭文件操作">×</button></div><p id="fileActionTarget" class="file-action-target"></p><label id="fileActionField"><span id="fileActionLabel">名称</span><input id="fileActionValue" autocomplete="off" spellcheck="false"></label><p id="fileActionHelp" class="settings-description"></p><p id="fileActionError" class="danger-text" role="status"></p><div class="modal-actions"><button type="button" class="ghost-button" data-close-modal="fileActionBackdrop">取消</button><button type="submit" id="fileActionSubmit" class="primary-button">确定</button></div></form></section></div>
+
+  <div class="modal-backdrop hidden" id="profileModalBackdrop">
+    <section class="modal-card profile-modal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+      <div class="modal-header"><h2 id="profileModalTitle">新建连接</h2><button type="button" class="icon-button" data-close-modal="profileModalBackdrop" aria-label="关闭连接设置">×</button></div>
+      <form id="profileForm" autocomplete="off">
+        <input type="hidden" id="profileId">
+        <input type="hidden" id="profileSourceId">
+        <div class="profile-form-body">
+        <div class="segmented-control" id="profileKindControl" role="group" aria-label="连接类型"><button type="button" data-kind="shell" data-mode="ssh" class="active" aria-pressed="true">SSH</button><button type="button" data-kind="shell" data-mode="local" aria-pressed="false">本机 Shell</button></div>
+        <input type="hidden" id="profileKind" value="shell">
+        <input type="hidden" id="profileMode" value="ssh">
+        <label class="profile-field"><span>分组</span><select id="profileGroupSelect" aria-label="分组"></select></label>
+        <label id="newProfileGroupField" class="profile-field hidden"><span>新分组名称</span><input id="profileGroup" placeholder="输入新分组名称" disabled></label>
+        <label class="profile-field"><span>连接名称</span><input required id="profileName" placeholder="例如：生产服务器"></label>
+        <div id="shellFields">
+          <div class="profile-address remote-fields"><label class="profile-field"><span>主机地址</span><input id="profileHost" placeholder="IP 地址或 SSH 主机别名" spellcheck="false"></label><label class="profile-field profile-port"><span>端口</span><input id="profilePort" type="number" value="22" min="1" max="65535"></label></div>
+          <label class="profile-field remote-fields"><span>认证方式</span><select id="profileAuthType"><option value="password">密码</option><option value="key">指定私钥</option><option value="agent">SSH Agent / 默认密钥</option></select></label>
+          <label class="profile-field remote-fields"><span>登录用户</span><input id="profileUsername" placeholder="请输入服务器登录账号" spellcheck="false" aria-describedby="profileUsernameHelp"></label>
+          <p class="profile-field-help remote-fields" id="profileUsernameHelp">填写服务器账号（例如 root），不会使用本机用户名。</p>
+          <label class="profile-field" id="profilePasswordField"><span>登录密码</span><input id="profilePassword" type="password" data-ai-sensitive autocomplete="new-password" placeholder="留空则在连接时询问"></label>
+          <div id="profileKeyFields" class="hidden">
+            <label class="profile-field"><span>私钥路径</span><input id="profilePrivateKey" placeholder="~/.ssh/id_ed25519" spellcheck="false"></label>
+            <label class="profile-field"><span>私钥口令</span><input id="profilePrivateKeyPassphrase" type="password" data-ai-sensitive autocomplete="new-password" placeholder="可选；加密私钥使用"></label>
+          </div>
+          <p class="profile-field-help hidden" id="profileAgentHelp">使用本机 SSH Agent 或 ~/.ssh 中的默认密钥。</p>
+          <p class="profile-local-help hidden" id="profileLocalHelp">在本机打开交互式 Shell，使用当前系统用户和 Shell 配置。</p>
+          <div class="remote-fields profile-connection-policy">
+            <label class="profile-field"><span>超时与心跳</span><select id="profileSshPolicy"><option value="global">跟随全局设置</option><option value="custom">此连接自定义</option></select></label>
+            <p id="profileSshSummary" class="profile-field-help"></p>
+            <div id="profileSshFields" class="form-grid two-columns hidden">
+              <label>连接超时（秒）<input id="profileConnectTimeout" type="number" min="1" max="600" required disabled></label>
+              <label>认证等待（秒）<input id="profileAuthTimeout" type="number" min="10" max="3600" required disabled></label>
+              <label>心跳间隔（秒，0 关闭）<input id="profileAliveInterval" type="number" min="0" max="3600" required disabled></label>
+              <label>连续无响应次数<input id="profileAliveCountMax" type="number" min="1" max="100" required disabled></label>
+            </div>
+          </div>
+        </div>
+        <div id="k8sFields" class="hidden">
+          <label class="profile-field"><span>Context</span><input id="profileContext" list="kubeContextOptions" placeholder="选择或输入集群 Context"></label>
+          <datalist id="kubeContextOptions"></datalist>
+          <label class="profile-field"><span>Namespace</span><input id="profileNamespace" placeholder="留空使用 Context 默认值"></label>
+          <label class="profile-field"><span>Pod</span><input id="profilePod" placeholder="可选；留空打开此集群的 kubectl 终端"></label>
+          <label class="profile-field"><span>Container</span><input id="profileContainer" placeholder="可选"></label>
+          <label class="profile-field"><span>容器 Shell</span><input id="profileKubeCommand" value="/bin/sh"></label>
+          <label class="profile-field"><span>Kubeconfig</span><input id="profileKubeconfig" placeholder="留空使用 ~/.kube/config"></label>
+        </div>
+        <details class="profile-advanced" id="profileAdvanced"><summary>高级设置</summary>
+          <div class="profile-advanced-body">
+            <label class="profile-field remote-fields"><span>文件传输</span><select id="profileTransfer"><option value="sftp">SFTP（复用 SSH 登录配置）</option><option value="ftp">FTP</option></select></label>
+            <label class="profile-field remote-fields"><span>连接后命令</span><input id="profileRemoteCommand" placeholder="留空进入默认 Shell"></label>
+            <label class="profile-field"><span>命令提示</span><input id="profileCommands" placeholder="多条用逗号分隔，例如：make deploy, ls -la"></label>
+            <label class="checkbox-label"><input type="checkbox" id="profileFavorite"> <span>收藏到顶部</span></label>
+          </div>
+        </details>
+        </div>
+        <p class="profile-test-status hidden" id="profileTestStatus" role="status" aria-live="polite"></p>
+        <div class="modal-actions"><button type="button" class="secondary-button" id="testProfileButton">测试连接</button><span class="modal-actions-spacer"></span><button type="button" class="ghost-button" data-close-modal="profileModalBackdrop">取消</button><button type="submit" class="primary-button">保存连接</button></div>
+      </form>
+    </section>
+  </div>
+
+  <div class="modal-backdrop hidden" id="uploadModalBackdrop">
+    <section class="modal-card upload-modal" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+      <div class="modal-header"><div><span class="eyebrow">FILE TRANSFER</span><h2 id="uploadModalTitle">上传到当前连接</h2></div><button class="icon-button" data-close-modal="uploadModalBackdrop">×</button></div>
+      <div class="drop-zone" id="dropZone"><div class="drop-icon">↑</div><strong>拖拽一个或多个文件到这里</strong><small id="uploadFileHelp">支持多选，上传过程中可以继续添加</small><input id="uploadFileInput" type="file" multiple hidden><button type="button" class="secondary-button" id="chooseFileButton">选择文件（可多选）</button></div>
+      <div class="form-grid two-columns"><label>远程目录<input id="uploadRemotePath" value="/tmp" placeholder="例如：/opt/releases"></label><label>当前连接<input id="uploadTargetName" disabled></label></div>
+      <div class="upload-progress hidden" id="uploadProgress"><div class="upload-progress-heading"><strong id="uploadPercent"></strong><span id="uploadBytes"></span></div><progress id="uploadProgressBar" max="100" value="0" aria-label="上传进度"></progress><small id="uploadProgressText" role="status">正在上传…</small></div>
+      <div class="modal-actions"><button type="button" class="ghost-button" data-close-modal="uploadModalBackdrop">关闭</button><button type="button" class="primary-button" id="startUploadButton">加入上传队列</button></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop hidden" id="transferQueueBackdrop">
+    <section class="modal-card transfer-queue-modal" role="dialog" aria-modal="true" aria-labelledby="transferQueueTitle">
+      <div class="modal-header"><div><h2 id="transferQueueTitle">文件传输</h2><p id="transferQueueSummary" class="settings-description"></p></div><button type="button" class="icon-button" data-close-modal="transferQueueBackdrop" aria-label="收起传输列表">×</button></div>
+      <ul id="transferQueueList" aria-label="传输任务列表"></ul><p id="transferQueueEmpty" class="empty-state">暂无传输任务</p>
+      <div class="modal-actions"><button type="button" class="ghost-button" id="clearFinishedTransfers">清除已结束记录</button><button type="button" class="secondary-button" data-close-modal="transferQueueBackdrop">收起，后台继续</button><button type="button" class="primary-button" id="addMoreUploads">继续添加文件</button></div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop hidden" id="settingsModalBackdrop">
+    <section class="modal-card settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header"><div><span class="eyebrow">LINKDOCK</span><h2 id="settingsModalTitle">设置</h2></div><button class="icon-button" data-close-modal="settingsModalBackdrop" aria-label="关闭设置">×</button></div>
+      <div class="settings-layout">
+        <nav class="settings-nav" aria-label="设置分类" role="tablist" aria-orientation="vertical">
+          <button type="button" id="appearanceSettingsTab" data-settings-section="appearance" role="tab" aria-controls="appearanceSettingsPanel" aria-selected="true">◐ 外观</button>
+          <button type="button" id="terminalSettingsTab" data-settings-section="terminal" role="tab" aria-controls="terminalSettingsPanel" aria-selected="false">›_ 终端</button>
+          <button type="button" id="sshSettingsTab" data-settings-section="ssh" role="tab" aria-controls="sshSettingsPanel" aria-selected="false">↗ SSH 连接</button>
+          <button type="button" id="transferSettingsTab" data-settings-section="transfers" role="tab" aria-controls="transferSettingsPanel" aria-selected="false">⇅ 文件传输</button>
+          <button type="button" id="aiSettingsTab" data-settings-section="ai" role="tab" aria-controls="aiSettingsPanel" aria-selected="false">✦ AI 配置</button>
+        </nav>
+        <div class="settings-content">
+          <section id="appearanceSettingsPanel" role="tabpanel" aria-labelledby="appearanceSettingsTab">
+            <h3>外观</h3><p class="settings-description">选择适合你的配色，更改即时生效并自动保存。</p>
+            <div class="theme-options" role="group" aria-label="配色模式">
+              <button type="button" data-theme-mode="dark" aria-pressed="true"><span class="theme-preview preview-dark" aria-hidden="true"><i></i><b></b></span><strong>深色</strong><small>柔和的深色工作区</small></button>
+              <button type="button" data-theme-mode="light" aria-pressed="false"><span class="theme-preview preview-light" aria-hidden="true"><i></i><b></b></span><strong>浅色</strong><small>清晰明亮的工作区</small></button>
+              <button type="button" data-theme-mode="system" aria-pressed="false"><span class="theme-preview preview-system" aria-hidden="true"><i></i><b></b></span><strong>跟随系统</strong><small>随 macOS 外观自动切换</small></button>
+            </div>
+            <p id="appearanceStatus" class="settings-description" role="status"></p>
+            <div class="appearance-section">
+              <h4>工作区调色盘</h4>
+              <div class="palette-presets" role="group" aria-label="工作区配色">
+                <button type="button" data-color-preset="default" aria-pressed="true">默认配色</button>
+                <button type="button" data-color-preset="mint" aria-pressed="false">🌿 淡绿色</button>
+                <button type="button" data-color-preset="custom" aria-pressed="false">自定义</button>
+              </div>
+              <div class="color-pickers">
+                <label>界面背景<input type="color" data-custom-color="background" value="#e7f2e6"></label>
+                <label>界面文字<input type="color" data-custom-color="foreground" value="#253e32"></label>
+                <label>强调色<input type="color" data-custom-color="accent" value="#29785b"></label>
+                <label>终端背景<input type="color" data-custom-color="terminalBackground" value="#eaf4e8"></label>
+                <label>终端文字<input type="color" data-custom-color="terminalForeground" value="#253e32"></label>
+              </div>
+              <p class="settings-description">更改任一颜色会切换为自定义配色，终端跟随此调色盘。</p>
+            </div>
+            <div class="appearance-section">
+              <label>终端配色<select id="terminalTheme"><option value="auto">跟随外观 / 自定义调色盘</option><option value="tokyo">Tokyo Night</option><option value="dracula">Dracula</option><option value="solarized">Solarized Light</option></select></label>
+              <p class="settings-description">调整终端文字、背景及 ANSI 颜色。远端程序的彩色输出会沿用所选主题。</p>
+              <label for="windowOpacity">窗口透明度 <output id="windowOpacityValue">0%</output></label>
+              <input id="windowOpacity" type="range" min="40" max="100" step="1" value="100" aria-label="窗口不透明度" class="opacity-slider">
+              <p id="opacityHelp" class="settings-description"></p>
+              <button type="button" id="resetAppearance" class="secondary-button">恢复默认配色与透明度</button>
+            </div>
+          </section>
+          <section id="terminalSettingsPanel" class="hidden" role="tabpanel" aria-labelledby="terminalSettingsTab">
+            <h3>终端</h3>
+            <label class="terminal-setting-toggle"><input id="logHighlights" type="checkbox" checked>突出显示日志级别</label>
+            <p class="settings-description">为 ERROR、WARN、INFO、DEBUG、SUCCESS 等关键词着色。保留原始输出；vim、top 等全屏程序中停用。</p>
+            <label class="terminal-setting-toggle"><input id="recentCommandsEnabled" type="checkbox" checked>显示最近命令提示</label>
+            <p class="settings-description">输入至少 2 个字符后，提示你在 LinkDock 提交过的命令，优先当前连接。点击或按 Option+→ 补齐第一条，再按回车执行。Tab 和方向键仍交给 Shell。含密码、脱敏内容或无法确定文本的交互输入不参与提示。</p>
+            <p class="settings-description">最近命令来自本机 ~/.linkdock/audit.jsonl，随操作记录保留 30 天，合计最多 10,000 条 / 16 MiB；清理操作记录后相应提示也会消失。不读取系统 history。关闭提示不关闭操作审计。</p>
+            <button type="button" id="clearRecentCommands" class="secondary-button danger-text">清空命令记录</button>
+            <p class="settings-description terminal-shortcuts">搜索：⌘ F5 或 ⌘ F（macOS 若占用 ⌘ F5，请用 ⌘ F）<br>最近命令：⌘ Shift Space<br>标签：拖动排序；聚焦标签后 Option+Shift+左右键排序<br>双击已断开的标签：在原标签重新连接<br>搜索范围：当前标签已保留的终端输出，最多 3000 行回滚。</p>
+          </section>
+          <section id="sshSettingsPanel" class="hidden" role="tabpanel" aria-labelledby="sshSettingsTab">
+            <h3>SSH 连接</h3><p class="settings-description">定期检查服务器是否仍有响应，及时发现网络中断。</p>
+            <form id="sshSettingsForm">
+              <div class="form-grid two-columns">
+                <label>连接超时（秒）<input id="sshConnectTimeout" type="number" min="1" max="600" value="15" required disabled></label>
+                <label>认证等待（秒）<input id="sshAuthTimeout" type="number" min="10" max="3600" value="120" required disabled></label>
+                <label>心跳间隔（秒）<input id="sshAliveInterval" type="number" min="0" max="3600" step="1" value="15" required disabled aria-describedby="sshKeepAliveHelp"></label>
+                <label>连续无响应次数<input id="sshAliveCountMax" type="number" min="1" max="100" step="1" value="3" required disabled></label>
+              </div>
+              <p id="sshKeepAliveHelp" class="settings-description">心跳间隔可设为 0–3600 秒，0 表示关闭检测；连续无响应次数为 1–100 次。</p>
+              <p id="sshKeepAliveSummary" class="settings-description" role="status"></p>
+              <div class="settings-note"><span>◎</span><p>保存后对新建或重新连接的 SSH 会话生效。作为所有 SSH 连接的默认值，单个连接指定的心跳参数优先。</p></div>
+              <div class="modal-actions"><button type="button" class="secondary-button" id="resetSshSettingsButton" disabled>恢复默认值</button><button type="submit" class="primary-button" id="saveSshSettingsButton" disabled>保存设置</button></div>
+              <p id="sshSettingsStatus" class="settings-description" role="status"></p>
+            </form>
+          </section>
+          <section id="transferSettingsPanel" class="hidden" role="tabpanel" aria-labelledby="transferSettingsTab">
+            <h3>文件传输</h3><p class="settings-description">上传与下载共用并发上限，超出的任务自动排队。传输途中可以继续添加文件。</p>
+            <form id="transferSettingsForm"><label>同时传输数量<input id="transferMaxConcurrent" type="number" min="1" max="8" step="1" value="3" required></label><p class="settings-description">默认 3，可设为 1–8。降低上限时，已开始的任务继续，后续任务按新上限运行。</p><div class="modal-actions"><button type="submit" class="primary-button" id="saveTransferSettings">保存设置</button></div><p id="transferSettingsStatus" class="settings-description" role="status"></p></form>
+          </section>
+          <section id="aiSettingsPanel" class="hidden" role="tabpanel" aria-labelledby="aiSettingsTab">
+            <div class="settings-section-heading"><div><h3>AI 配置</h3><p class="settings-description">保存多套模型、密钥和代理，在对话框顶部快速切换。</p></div><button type="button" class="secondary-button" id="newAiProfileButton">＋ 新建</button></div>
+            <div class="ai-config-layout">
+              <div class="ai-config-list" id="aiProfileList" aria-label="已保存的 AI 配置"></div>
+              <form id="settingsForm">
+                <h4 id="aiProfileEditorTitle">编辑配置</h4>
+                <label>配置名称<input id="aiConfigName" required maxlength="80" placeholder="例如：工作网关 / 个人 DeepSeek"></label>
+                <div class="form-grid two-columns"><label>供应商<select id="aiProvider"></select></label><label>模型<input id="aiModel" placeholder="例如：deepseek-chat"></label></div>
+                <div class="form-grid two-columns"><label>接口协议<select id="aiProtocol"><option value="auto">自动识别（推荐）</option><option value="openai">OpenAI Chat Completions</option><option value="claude">Claude / Anthropic Messages</option><option value="gemini">Gemini</option></select></label><label>最大输出 Token<input id="aiMaxTokens" type="number" min="256" max="65536" step="1" value="4096" required></label></div>
+                <label>API Key<input id="aiApiKey" type="password" data-ai-sensitive autocomplete="new-password" placeholder="留空保留此配置的密钥"></label>
+                <label>Base URL<input id="aiBaseUrl" placeholder="留空使用供应商默认地址"></label><label>本地代理<input id="aiProxyUrl" placeholder="例如：http://127.0.0.1:7890"></label>
+                <div class="settings-note"><span>◎</span><p>支持 ChatGPT / Claude / DeepSeek / GLM / Kimi / Gemini。使用网关时，协议按网关要求选择；Claude Code 地址可自动识别。</p></div>
+                <div class="modal-actions ai-config-actions"><button type="button" class="ghost-button danger-text" id="deleteAiProfileButton">删除</button><span class="modal-actions-spacer"></span><button type="button" class="secondary-button" id="activateAiProfileButton">使用此配置</button><button type="submit" class="primary-button" id="saveAiProfileButton">保存配置</button></div>
+              </form>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast-stack" id="toastStack"></div>
+  <script src="/preferences.js"></script>
+  <script src="/appearance.js"></script>
+  <script src="/ai-context.js"></script>
+  <script src="/ai-stream.js"></script>
+  <script src="/vendor/xterm.js"></script>
+  <script src="/vendor/addon-fit.js"></script>
+  <script src="/vendor/addon-search.js"></script>
+  <script src="/terminal-tools.js"></script>
+  <script src="/terminal.js"></script>
+  <script src="/session-tabs.js"></script>
+  <script src="/tab-drag.js"></script>
+  <script src="/agent-access.js"></script>
+  <script src="/transfer-queue.js"></script>
+  <script src="/remote-files.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

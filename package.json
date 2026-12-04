@@ -1,0 +1,45 @@
+{
+  "name": "linkdock",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local-first macOS SSH workspace with SFTP, AI troubleshooting and per-terminal MCP access.",
+  "license": "MIT",
+  "author": "zealerFT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zealerFT/LinkDock.git"
+  },
+  "homepage": "https://github.com/zealerFT/LinkDock#readme",
+  "bugs": {
+    "url": "https://github.com/zealerFT/LinkDock/issues"
+  },
+  "type": "commonjs",
+  "main": "electron/main.js",
+  "scripts": {
+    "postinstall": "node scripts/prepare-pty.js",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "desktop": "electron .",
+    "test": "node --test test/*.test.js",
+    "check:public": "node scripts/check-public.js",
+    "package:mac": "node scripts/package-mac.js",
+    "import:local": "node scripts/import-local-config.js"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "electron": "45.6.1",
+    "ssh2": "1.17.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/addon-search": "0.16.0",
+    "@xterm/addon-serialize": "0.14.0",
+    "@xterm/headless": "6.0.0",
+    "@xterm/xterm": "6.0.0",
+    "node-pty": "1.1.0"
+  }
+}

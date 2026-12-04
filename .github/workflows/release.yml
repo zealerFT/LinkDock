@@ -1,0 +1,84 @@
+name: Publish macOS preview
+
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag, for example v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Check release identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(uname -m)" == arm64 ]]
+          [[ "$RELEASE_TAG" == "v$(node -p 'require("./package.json").version')" ]]
+          test -f "docs/releases/$RELEASE_TAG.md"
+      - run: npm ci --no-fund
+      - run: npm run check:public
+      - run: npm test
+      - run: npm run package:mac
+      - run: node scripts/verify-package.js
+      - name: Check the packaged Agent bridge and SFTP flow
+        shell: bash
+        env:
+          ELECTRON_RUN_AS_NODE: '1'
+        run: |
+          set -euo pipefail
+          runtime=dist/LinkDock-darwin-arm64/LinkDock.app/Contents/MacOS/LinkDock
+          resources="$PWD/dist/LinkDock-darwin-arm64/LinkDock.app/Contents/Resources/app"
+          "$runtime" test/fixtures/agent-packaged-smoke.cjs "$resources"
+          "$runtime" test/fixtures/files-packaged-smoke.cjs "$resources"
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          asset="LinkDock-${version}-AppleSilicon.zip"
+          mv dist/LinkDock-darwin-arm64.zip "dist/$asset"
+          (cd dist && shasum -a 256 "$asset" > SHA256SUMS.txt)
+          node -e 'const fs=require("node:fs");const cp=require("node:child_process");fs.writeFileSync("dist/build-info.json",JSON.stringify({version:require("./package.json").version,commit:cp.execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim(),platform:"darwin",arch:"arm64",electron:require("electron/package.json").version,signing:"ad-hoc",notarized:false},null,2)+"\n")'
+      - name: Publish prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          asset="dist/LinkDock-${RELEASE_TAG#v}-AppleSilicon.zip"
+          if gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft > dist/release-is-draft.txt 2>/dev/null; then
+            [[ "$(cat dist/release-is-draft.txt)" == true ]] || { echo 'This release is already public; use a new version.'; exit 1; }
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --draft --prerelease \
+              --title "LinkDock ${RELEASE_TAG#v} · Apple Silicon preview" \
+              --notes-file "docs/releases/$RELEASE_TAG.md"
+          fi
+          gh release upload "$RELEASE_TAG" "$asset" dist/SHA256SUMS.txt dist/build-info.json --clobber
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease
