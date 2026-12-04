@@ -13,6 +13,10 @@ LinkDock is a free, open-source macOS desktop app for SSH, local shells, remote 
 
 The current release is an **early preview for Apple Silicon Macs**, including M3. The app interface is currently Simplified Chinese. Built with Electron, Node.js, OpenSSH and xterm.js. Model providers may charge separately; LinkDock does not include model subscriptions or API keys.
 
+![LinkDock's mint workspace with grouped connections, two local terminal tabs and the floating AI assistant](docs/images/workspace-ai.png)
+
+*Multiple terminals and an AI conversation in one workspace. These are real app screenshots with personal identifiers redacted. [Screenshot notes](docs/images/README.md).*
+
 ## Two ways to work with AI
 
 ### 1. Ask the built-in assistant about what you see
@@ -43,6 +47,10 @@ A common troubleshooting loop is: you finish VPN/SSH/MFA login, reach the right 
 3. Choose **read-only** or **read + writes requiring confirmation**, and an expiry of 15 minutes, 1 hour, 4 hours or 24 hours.
 4. Generate and copy the MCP configuration. Add it to a client on this Mac that supports **stdio MCP**. The copied instructions also explain the available tools to your agent.
 5. Ask the agent to inspect the current terminal. Any command, Ctrl+C or reconnect request appears in LinkDock for your review before it can run.
+
+![Agent access settings for the current terminal, with permission and expiry selectors and the pending operations area](docs/images/agent-access.png)
+
+*Choose permissions and an expiry for one terminal. Agent requests appear in the pending operations area; access credentials are not shown.*
 
 The packaged app supplies the MCP runtime; a separate Node.js installation is not needed for this path. Ordinary browser-only ChatGPT or Claude conversations cannot reach your Mac's loopback service. Client MCP configuration formats differ; use the generated `command`, `args` and `env` in the format your local client accepts.
 
@@ -83,6 +91,14 @@ See the [full Agent guide](docs/agent-access.md) for configuration, review behav
 | Appearance | Dark, light or system mode; mint and custom palettes, terminal themes, optional log-level highlighting and window transparency. |
 | Machine status | Local machine metrics and remote Linux CPU, memory, load, uptime and root-disk statistics. Restricted hosts or bastions may not permit the sampling commands. |
 | Operation history | Local connection, command, transfer, file and Agent records, with filtering, pagination and clearing. Recent-command suggestions come from LinkDock's own records. |
+
+![Local operation history with connection, operation type, time and keyword filters, plus export and clear actions](docs/images/operation-history.png)
+
+*Look back through connection and Agent activity without querying shell history. Filter records, export the result, or clear local records.*
+
+![Appearance settings with dark, light and system modes, the mint palette and individual interface and terminal colors](docs/images/appearance.png)
+
+*Choose dark, light or system mode, then use the mint preset or customize interface and terminal colors.*
 
 **Kubernetes is currently hidden in the interface.** Existing configuration and backend code are retained, but it is not an enabled connection type in this preview. The separate Relay prototype is not part of this repository or distribution.
 
