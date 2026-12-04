@@ -63,6 +63,8 @@ jobs:
           version="${RELEASE_TAG#v}"
           asset="LinkDock-${version}-AppleSilicon.zip"
           mv dist/LinkDock-darwin-arm64.zip "dist/$asset"
+          cp dist/LinkDock-darwin-arm64/LinkDock.app/Contents/Resources/licenses/Electron-LICENSE.txt dist/Electron-LICENSE.txt
+          cp dist/LinkDock-darwin-arm64/LinkDock.app/Contents/Resources/licenses/LICENSES.chromium.html dist/LICENSES.chromium.html
           (cd dist && shasum -a 256 "$asset" > SHA256SUMS.txt)
           node -e 'const fs=require("node:fs");const cp=require("node:child_process");fs.writeFileSync("dist/build-info.json",JSON.stringify({version:require("./package.json").version,commit:cp.execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim(),platform:"darwin",arch:"arm64",electron:require("electron/package.json").version,signing:"ad-hoc",notarized:false},null,2)+"\n")'
       - name: Publish prerelease
@@ -80,5 +82,11 @@ jobs:
               --title "LinkDock ${RELEASE_TAG#v} · Apple Silicon preview" \
               --notes-file "docs/releases/$RELEASE_TAG.md"
           fi
-          gh release upload "$RELEASE_TAG" "$asset" dist/SHA256SUMS.txt dist/build-info.json --clobber
+          gh release upload "$RELEASE_TAG" "$asset" dist/SHA256SUMS.txt dist/build-info.json dist/Electron-LICENSE.txt dist/LICENSES.chromium.html --clobber
+          # The first preview's legacy packager omitted these upstream notices.
+          # Supply companion notices and a correction link without rewriting its tag.
+          if [[ "$RELEASE_TAG" == v0.1.1 ]]; then
+            gh release upload v0.1.0 dist/Electron-LICENSE.txt dist/LICENSES.chromium.html --clobber
+            gh release edit v0.1.0 --notes-file docs/releases/v0.1.0.md
+          fi
           gh release edit "$RELEASE_TAG" --draft=false --prerelease

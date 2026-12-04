@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 — Runtime license packaging
+
+- Include Electron and Chromium license notices inside the installed app and as
+  release attachments; verify their bytes against the pinned runtime before release.
+- Add the missing companion notices to the 0.1.0 release and link to this corrected
+  package. Existing source tags remain unchanged.
+
 ## 0.1.0 — First public preview
 
 - SSH and local PTY terminals with independent, draggable session tabs, grouped

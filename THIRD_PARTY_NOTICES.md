@@ -14,8 +14,9 @@ their respective licenses; LinkDock's license does not replace those terms.
 
 The exact dependency versions and integrity hashes are in `package-lock.json`.
 Installed packages include their upstream license files. The macOS distribution
-also includes Electron's `LICENSE` and `LICENSES.chromium.html` and production
-dependency notices inside the app's resources. OpenSSH, curl and the local shell
+also includes Electron's `Electron-LICENSE.txt` and `LICENSES.chromium.html` under
+`LinkDock.app/Contents/Resources/licenses/`, plus production dependency notices
+inside the app's resources. OpenSSH, curl and the local shell
 are supplied by the operating system or the user; they are not vendored here.
 
 The LinkDock icon is included in `assets/`. No user configuration, server

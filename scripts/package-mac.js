@@ -54,6 +54,12 @@ if (result.status !== 0) process.exit(result.status || 1);
 // avoids handing out a stale zip after a UI or backend fix.
 const appPath = path.join(root, 'dist', 'LinkDock-darwin-arm64');
 const bundlePath = path.join(appPath, 'LinkDock.app');
+// The cached Electron archive contains the .app only. Preserve the upstream
+// notices inside the installed app, including when users move just the bundle.
+const notices = path.join(bundlePath, 'Contents', 'Resources', 'licenses');
+fs.mkdirSync(notices, { recursive: true });
+fs.copyFileSync(path.join(electronPackage, 'dist', 'LICENSE'), path.join(notices, 'Electron-LICENSE.txt'));
+fs.copyFileSync(path.join(electronPackage, 'dist', 'LICENSES.chromium.html'), path.join(notices, 'LICENSES.chromium.html'));
 for (const args of [['--force', '--deep', '--sign', '-', bundlePath], ['--verify', '--deep', '--strict', bundlePath]]) {
   const signed = spawnSync('/usr/bin/codesign', args, { stdio: 'inherit' });
   if (signed.status !== 0) process.exit(signed.status || 1);

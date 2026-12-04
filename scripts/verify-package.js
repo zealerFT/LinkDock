@@ -6,6 +6,10 @@ const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'dist', 'LinkDock-darwin-arm64');
 const app = path.join(output, 'LinkDock.app');
 const resources = path.join(app, 'Contents', 'Resources', 'app');
+const electronDist = path.join(path.dirname(require.resolve('electron/package.json')), 'dist');
+for (const [source, target] of [['LICENSE', 'Electron-LICENSE.txt'], ['LICENSES.chromium.html', 'LICENSES.chromium.html']]) {
+  assert.ok(fs.readFileSync(path.join(electronDist, source)).equals(fs.readFileSync(path.join(app, 'Contents', 'Resources', 'licenses', target))), `Missing or altered upstream notice: ${target}`);
+}
 const allowed = new Set(['assets', 'electron', 'public', 'src', 'node_modules', 'package.json', 'package-lock.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md']);
 for (const item of fs.readdirSync(resources)) assert.ok(allowed.has(item), `Unexpected packaged file: ${item}`);
 for (const file of ['public/app.js', 'public/index.html', 'src/agent-mcp.js', 'src/agent-access.js', 'electron/main.js', 'LICENSE']) {
@@ -27,4 +31,4 @@ walk(resources);
 assert.equal(execFileSync('/usr/bin/lipo', ['-archs', path.join(app, 'Contents', 'MacOS', 'LinkDock')], { encoding: 'utf8' }).trim(), 'arm64');
 execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', app], { stdio: 'inherit' });
 assert.ok(fs.statSync(path.join(root, 'dist', 'LinkDock-darwin-arm64.zip')).size > 0);
-console.log('Packaged runtime allowlist, source identity, architecture and ad-hoc signature verified.');
+console.log('Packaged runtime allowlist, source identity, upstream licenses, architecture and ad-hoc signature verified.');
