@@ -10,9 +10,13 @@
     </linearGradient>
     <filter id="glow"><feGaussianBlur stdDeviation="10" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
-  <rect x="18" y="18" width="476" height="476" rx="142" fill="url(#bg)"/>
-  <path d="M256 78l45 112 119 45-119 45-45 118-45-118-119-45 119-45z" fill="url(#spark)" opacity=".45" filter="url(#glow)"/>
-  <path d="M256 78l45 112 119 45-119 45-45 118-45-118-119-45 119-45z" fill="url(#spark)"/>
-  <circle cx="256" cy="256" r="44" fill="#11182c"/>
-  <circle cx="256" cy="256" r="11" fill="#f6fbff"/>
+  <!-- Keep the macOS tile inset. Export ICNS from 64 px and up: macOS 26
+       adds a second light tile to the standalone 16 and 32 px renditions. -->
+  <rect x="50" y="50" width="412" height="412" rx="92" fill="url(#bg)"/>
+  <g transform="translate(256 256) scale(0.86555) translate(-256 -256)">
+    <path d="M256 78l45 112 119 45-119 45-45 118-45-118-119-45 119-45z" fill="url(#spark)" opacity=".45" filter="url(#glow)"/>
+    <path d="M256 78l45 112 119 45-119 45-45 118-45-118-119-45 119-45z" fill="url(#spark)"/>
+    <circle cx="256" cy="256" r="44" fill="#11182c"/>
+    <circle cx="256" cy="256" r="11" fill="#f6fbff"/>
+  </g>
 </svg>
